@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0a0a0f"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Life Rings"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
+  <title>Life Rings — Time Tracker</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Space+Mono:wght@400;700&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;overflow:hidden;background:#0a0a0f}
+    body{font-family:'DM Sans',system-ui,sans-serif;color:#f0f0fa;overscroll-behavior:none}
+    :root{
+      --bg:#0a0a0f;--s1:#13131c;--s2:#1c1c28;--bd:#2a2a3d;
+      --txt:#f0f0fa;--mut:#6b6b8a;
+      --work:#ff6b6b;--study:#6bcbff;--life:#6bff9e;
+    }
+    .app{
+      display:flex;flex-direction:column;height:100%;
+      max-width:430px;margin:0 auto;
+      background:var(--bg);
+      padding-top:env(safe-area-inset-top);
+    }
+    /* ── header ── */
+    .hdr{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:16px 20px 10px;flex-shrink:0;
+    }
+    .hdr-title{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2.5px;color:var(--mut)}
+    .date-chip{font-size:11px;color:var(--mut);background:var(--s1);border:0.5px solid var(--bd);border-radius:20px;padding:4px 12px}
+
+    /* ── nav tabs ── */
+    .nav{display:flex;padding:0 20px;gap:0;flex-shrink:0;margin-bottom:2px}
+    .nav-btn{
+      flex:1;padding:9px 0;text-align:center;font-size:11px;
+      font-family:'Space Mono',monospace;letter-spacing:1.5px;
+      border:0.5px solid var(--bd);cursor:pointer;
+      transition:all .15s;background:var(--s1);color:var(--mut);
+    }
+    .nav-btn:first-child{border-radius:10px 0 0 10px}
+    .nav-btn:last-child{border-radius:0 10px 10px 0}
+    .nav-btn.active{background:var(--s2);color:var(--txt);border-color:#444}
+
+    /* ── scrollable page area ── */
+    .pages{flex:1;overflow:hidden;position:relative}
+    .page{
+      position:absolute;inset:0;overflow-y:auto;
+      -webkit-overflow-scrolling:touch;
+      padding-bottom:calc(24px + env(safe-area-inset-bottom));
+      opacity:0;pointer-events:none;transition:opacity .2s;
+    }
+    .page.visible{opacity:1;pointer-events:all}
+
+    /* ── rings ── */
+    .rings-wrap{display:flex;justify-content:center;padding:14px 0 4px;position:relative}
+    .center-over{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+    .center-num{font-family:'Space Mono',monospace;font-size:26px;font-weight:700}
+    .center-lbl{font-size:10px;color:var(--mut);letter-spacing:1.5px;margin-top:2px}
+    .legend-row{display:flex;justify-content:center;gap:18px;padding:0 0 10px;font-size:12px;color:var(--mut)}
+    .leg-item{display:flex;align-items:center;gap:5px}
+    .leg-dot{width:7px;height:7px;border-radius:50%}
+
+    /* ── motivation bar ── */
+    .mot-box{background:var(--s1);border:0.5px solid var(--bd);border-radius:13px;padding:11px 14px;margin:0 18px 12px;display:flex;align-items:center;gap:10px}
+    .mot-txt{font-size:12px;color:#8888a8;line-height:1.4}
+    .mot-txt b{color:var(--txt);font-weight:500}
+
+    /* ── streak ── */
+    .streak-row{display:flex;gap:3px;padding:0 18px;margin-bottom:12px}
+    .s-day{
+      flex:1;height:30px;border-radius:6px;background:var(--s1);border:0.5px solid var(--bd);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      font-size:8px;color:var(--mut);font-family:'Space Mono',monospace;
+    }
+    .s-day.sw{background:#ff6b6b18;border-color:#ff6b6b55}
+    .s-day.ss{background:#6bcbff18;border-color:#6bcbff55}
+    .s-day.sb{background:#b06bff18;border-color:#b06bff55}
+    .s-dot{width:4px;height:4px;border-radius:50%}
+
+    /* ── section label ── */
+    .sec{font-size:10px;color:var(--mut);letter-spacing:2px;padding:0 18px;margin-bottom:8px;font-family:'Space Mono',monospace}
+
+    /* ── quick-add row ── */
+    .qadd{display:flex;justify-content:space-between;align-items:center;padding:0 18px;margin-bottom:8px}
+    .qadd-btns{display:flex;gap:6px}
+    .qbtn{
+      background:var(--s2);border:0.5px solid var(--bd);color:var(--txt);
+      border-radius:20px;padding:5px 12px;font-size:10px;font-family:inherit;
+      cursor:pointer;letter-spacing:.5px;transition:all .15s;
+    }
+    .qbtn:active{transform:scale(.95)}
+
+    /* ── cards ── */
+    .cards-col{display:flex;flex-direction:column;gap:9px;padding:0 18px}
+    .card{background:var(--s1);border:0.5px solid var(--bd);border-radius:14px;padding:13px 15px}
+    .card-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+    .card-name{font-size:13px;font-weight:500}
+    .badge{font-size:10px;padding:3px 9px;border-radius:20px;font-family:'Space Mono',monospace;font-weight:700}
+    .bar-bg{height:3px;background:var(--bd);border-radius:3px;overflow:hidden;margin-bottom:10px}
+    .bar-fg{height:3px;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+    .stats-row{display:flex;gap:14px}
+    .stat{display:flex;flex-direction:column;gap:1px}
+    .stat-v{font-family:'Space Mono',monospace;font-size:13px;font-weight:700}
+    .stat-l{font-size:9px;color:var(--mut);letter-spacing:1px}
+    .sess-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:0.5px solid var(--bd)}
+    .sess-left{display:flex;flex-direction:column;gap:2px}
+    .sess-name{font-size:12px}
+    .sess-cat{font-size:10px;color:var(--mut)}
+    .sess-time{font-family:'Space Mono',monospace;font-size:12px}
+
+    /* ── categories ── */
+    .cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 18px}
+    .cat-card{background:var(--s1);border:0.5px solid var(--bd);border-radius:13px;padding:12px 13px;cursor:pointer;transition:all .15s;-webkit-user-select:none;user-select:none}
+    .cat-card:active{transform:scale(.97)}
+    .cat-nm{font-size:13px;font-weight:500;margin:6px 0 2px}
+    .cat-sub{font-size:10px;color:var(--mut)}
+    .cat-bar-bg{height:3px;background:var(--bd);border-radius:3px;margin-top:8px;overflow:hidden}
+
+    /* ── weekly summary ── */
+    .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 18px;margin-bottom:12px}
+    .sum-card{background:var(--s2);border-radius:10px;padding:10px 12px}
+    .sum-val{font-family:'Space Mono',monospace;font-size:16px;font-weight:700;margin-bottom:2px}
+    .sum-lbl{font-size:9px;color:var(--mut);letter-spacing:1px}
+    .chart-wrap{padding:0 18px;margin-bottom:12px}
+    .chart-area{background:var(--s1);border:0.5px solid var(--bd);border-radius:14px;padding:14px 14px 10px}
+    .chart-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+    .ct{
+      padding:5px 12px;border-radius:20px;font-size:10px;
+      font-family:'Space Mono',monospace;letter-spacing:1px;
+      border:0.5px solid var(--bd);cursor:pointer;
+      background:transparent;color:var(--mut);transition:all .15s;
+    }
+    .ct.on{background:var(--s2);color:var(--txt);border-color:#444}
+
+    /* ── modal ── */
+    .modal-overlay{
+      position:fixed;inset:0;background:rgba(0,0,0,.8);
+      display:none;align-items:flex-end;justify-content:center;
+      z-index:200;padding-bottom:env(safe-area-inset-bottom);
+    }
+    .modal-overlay.open{display:flex}
+    .modal{
+      background:var(--s1);border:0.5px solid var(--bd);
+      border-radius:22px 22px 0 0;padding:22px 20px 30px;
+      width:100%;max-width:430px;
+    }
+    .modal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .modal-title{font-size:15px;font-weight:500}
+    .close-btn{background:transparent;border:none;color:var(--mut);font-size:24px;cursor:pointer;line-height:1;padding:0 4px}
+    .mf{margin-bottom:14px}
+    .mf label{font-size:10px;color:var(--mut);letter-spacing:1.5px;display:block;margin-bottom:5px;font-family:'Space Mono',monospace}
+    .mf input[type=text]{
+      width:100%;background:var(--s2);border:0.5px solid var(--bd);
+      color:var(--txt);border-radius:9px;padding:10px 13px;
+      font-size:14px;font-family:inherit;outline:none;
+    }
+    .mf input[type=text]:focus{border-color:#555}
+    .mf input[type=range]{width:100%;accent-color:var(--work)}
+    .mf-row{display:flex;align-items:center;gap:10px}
+    .mval{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;min-width:44px;text-align:right}
+    .cat-sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .cat-opt{
+      padding:7px 10px;border:0.5px solid var(--bd);border-radius:8px;
+      font-size:11px;cursor:pointer;background:var(--s2);color:#8888a8;
+      transition:all .15s;text-align:center;-webkit-user-select:none;user-select:none;
+    }
+    .cat-opt.sel{border-color:currentColor;color:var(--txt);background:var(--bd)}
+    .btn-pri{
+      width:100%;padding:14px;border-radius:13px;font-size:14px;
+      font-family:inherit;font-weight:500;cursor:pointer;border:none;
+      color:#fff;transition:all .15s;margin-top:4px;
+    }
+    .btn-pri:active{transform:scale(.98)}
+
+    /* ── install banner ── */
+    .install-banner{
+      display:none;background:var(--s2);border:0.5px solid var(--bd);
+      border-radius:13px;margin:0 18px 12px;padding:12px 14px;
+      flex-direction:column;gap:8px;
+    }
+    .install-banner.show{display:flex}
+    .install-banner p{font-size:12px;color:var(--mut);line-height:1.45}
+    .install-banner p b{color:var(--txt);font-weight:500}
+    .install-banner button{
+      align-self:flex-start;background:var(--s1);border:0.5px solid var(--bd);
+      color:var(--txt);border-radius:8px;padding:7px 14px;font-size:11px;
+      font-family:inherit;cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <span class="hdr-title">Life Rings</span>
+    <span class="date-chip" id="dateChip">—</span>
+  </div>
+
+  <div class="nav">
+    <div class="nav-btn active" id="navToday" onclick="showPage('today')">TODAY</div>
+    <div class="nav-btn" id="navCats" onclick="showPage('cats')">CATEGORIES</div>
+    <div class="nav-btn" id="navWeek" onclick="showPage('week')">WEEKLY</div>
+  </div>
+
+  <div class="pages">
+
+    <!-- TODAY PAGE -->
+    <div class="page visible" id="pageToday">
+      <div class="rings-wrap">
+        <svg width="210" height="210" viewBox="0 0 210 210" style="overflow:visible" aria-label="Three activity rings showing work, study and life completion">
+          <circle fill="none" cx="105" cy="105" r="88" stroke="#ff6b6b1a" stroke-width="13"/>
+          <circle fill="none" id="rWork" cx="105" cy="105" r="88" stroke="#ff6b6b" stroke-width="13" stroke-linecap="round" transform="rotate(-90 105 105)" style="transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)"/>
+          <circle fill="none" cx="105" cy="105" r="68" stroke="#6bcbff1a" stroke-width="13"/>
+          <circle fill="none" id="rStudy" cx="105" cy="105" r="68" stroke="#6bcbff" stroke-width="13" stroke-linecap="round" transform="rotate(-90 105 105)" style="transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)"/>
+          <circle fill="none" cx="105" cy="105" r="48" stroke="#6bff9e1a" stroke-width="13"/>
+          <circle fill="none" id="rLife" cx="105" cy="105" r="48" stroke="#6bff9e" stroke-width="13" stroke-linecap="round" transform="rotate(-90 105 105)" style="transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)"/>
+        </svg>
+        <div class="center-over">
+          <div class="center-num" id="cPct">0%</div>
+          <div class="center-lbl">OVERALL</div>
+        </div>
+      </div>
+
+      <div class="legend-row">
+        <div class="leg-item"><div class="leg-dot" style="background:#ff6b6b"></div>Work</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#6bcbff"></div>Study</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#6bff9e"></div>Life</div>
+      </div>
+
+      <div class="install-banner" id="installBanner">
+        <p id="installMsg"><b>Add to Home Screen</b> to use like a real app — tap Share then "Add to Home Screen".</p>
+        <button onclick="dismissInstall()">Got it</button>
+      </div>
+
+      <div class="mot-box">
+        <span id="motI" style="font-size:18px;width:18px;height:18px;line-height:1">🎯</span>
+        <div class="mot-txt" id="motT"><b>Start your rings!</b> Log your first session to close the loop.</div>
+      </div>
+
+      <div class="sec">This week</div>
+      <div class="streak-row" id="streakRow"></div>
+
+      <div class="qadd">
+        <div class="sec" style="padding:0;margin:0">Today's log</div>
+        <div class="qadd-btns">
+          <button class="qbtn" onclick="openLog('work')">+ Work</button>
+          <button class="qbtn" onclick="openLog('study')">+ Study</button>
+          <button class="qbtn" onclick="openLog('life')">+ Life</button>
+        </div>
+      </div>
+
+      <div class="cards-col" id="todayCards"></div>
+    </div>
+
+    <!-- CATEGORIES PAGE -->
+    <div class="page" id="pageCats">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px 10px">
+        <div class="sec" style="padding:0;margin:0">Categories</div>
+        <button class="qbtn" onclick="openAddCat()">+ New</button>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+
+    <!-- WEEKLY PAGE -->
+    <div class="page" id="pageWeek">
+      <div style="padding:14px 18px 10px">
+        <div class="sec" style="padding:0;margin:0 0 12px">Weekly overview</div>
+        <div class="summary-grid" id="weekSummary"></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-area">
+          <div class="chart-tabs">
+            <button class="ct on" id="ctAll" onclick="switchChart('all')">ALL</button>
+            <button class="ct" id="ctWork" onclick="switchChart('work')">WORK</button>
+            <button class="ct" id="ctStudy" onclick="switchChart('study')">STUDY</button>
+            <button class="ct" id="ctLife" onclick="switchChart('life')">LIFE</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:11px;color:var(--mut)" id="chartLegend"></div>
+          <div style="position:relative;height:180px">
+            <canvas id="weekChart" role="img" aria-label="Weekly hours bar chart showing work, study and life time per day">Weekly hours per day</canvas>
+          </div>
+        </div>
+      </div>
+      <div style="padding:0 18px">
+        <div class="sec" style="padding:0;margin:0 0 8px">Best day this week</div>
+        <div class="card" id="bestDayCard"></div>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+</div><!-- /app -->
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="modalTitle">Log session</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="mf" id="mfTask">
+      <label id="mTaskLabel">Task name</label>
+      <input type="text" id="mTask" placeholder="e.g. Deep focus, Chapter 4..."/>
+    </div>
+    <div class="mf" id="mfCat">
+      <label>Category</label>
+      <div class="cat-sel" id="catSel"></div>
+    </div>
+    <div class="mf">
+      <label>Duration</label>
+      <div class="mf-row">
+        <input type="range" min="15" max="480" step="15" value="60" id="mDur" oninput="updDur()"/>
+        <span class="mval" id="mDurV">1h</span>
+      </div>
+    </div>
+    <button class="btn-pri" id="modalBtn" onclick="saveModal()">Log it</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
